@@ -27,26 +27,11 @@ What have we achieved here?
                     ALREADY DONE ✅                    NEXT STEP 🆕
                     ──────────────                    ───────────
 
-PDF (in Blob)                                   
-     │                                          
-     ↓                                          
-Download PDF bytes              ✅ Done          
-     │                                          
-     ↓                                          
-Extract text (per page)         ✅ Done          
-     │                                          
-     ↓                                          
-Chunk & clean text              ✅ Done (stored as BookText JSON)
-     │                                          
-     ↓                                          
-Store book.json in Blob         ✅ Done (in "processed-books")
-     │                                          
-     │                                          
-     ├────────────────────────────────────────► LLM Summary Generator  🆕
-                                                     │
-                                                     ↓
-                                               Store summary.json      🆕
-                                               (in "processed-books")
 
 # Building the Summarization model
+# added openai for summaries + langchain ===>> Wrapper that makes prompt engineering + retries easier.
+uv add openai langchain-openai
+
+STEP 1 — Implement Summary Generator 
+
 
