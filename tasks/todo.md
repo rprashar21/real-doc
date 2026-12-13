@@ -24,3 +24,17 @@ Goal: given one URL, fetch the page and save its main content as a `.md` file.
 
 ## Open question
 - Who writes the code: you or me? Default if no answer: I write it, you review.
+
+---
+
+# Plan: `build-journal` skill (user-level, ~/.claude/skills/build-journal/)
+
+Goal: one command reports what we built, learned, can improve, and should build next.
+
+## Tasks
+- [x] Create `scripts/snapshot.sh`: last commit + recent log, uncommitted work, docs discovery, health checks, journal tail
+- [x] Create `references/production-gaps.md`: checklist tagged by business value
+- [x] Create `SKILL.md`: triggers, workflow, fixed output template (Where we are, Built, Learned, Improve, Next, Your call)
+- [x] Test script in rag-doc, a non-rag git repo, and a non-git dir
+- [ ] Invoke the skill in rag-doc and check output structure is simple and consistent
+- [ ] Summarise what changed

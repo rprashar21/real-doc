@@ -9,10 +9,6 @@ model = ChatAnthropic(model="claude-haiku-5-5") # llm model
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2" # embedding model
 
 
-def main():
-    print('Rag processing started')
-
-
 """"
 load and clean the PDF → one long string. ✅
 Split that string into chunks → a list of smaller strings. ← Next
@@ -21,11 +17,78 @@ Store the embeddings and chunks.
 Retrieve relevant chunks for a question.
 Give those chunks and the question to the LLM.
 """
+def main():
+    print('Rag processing started')
+    # Step 1: Load and clean the PDF.
+    document = load_pdf("ron-aadhar.pdf")
+
+    # Step 2: Split into small chunks.
+    chunks = split_into_chunks(document, chunk_size=50)
+
+    # step 3: Create embeddings for each chunk.
+    embeddings = create_embeddings(chunks)
+
+    # step 4 : Store the chunks and embeddings .
+    collections = store_chunks(chunks, embeddings)
+
+    print("First chunk:")
+    print(chunks[0])
+
+    print("\nFirst chunk's embedding — first 5 numbers:")
+    print(embeddings[0][:5])
+
+    print("\nEmbedding array shape:")
+    print(embeddings.shape)
+
+    print("\nTotal number of chunks stored in the collection:")
+    print(collections.count())
+
+    # step 5 : Retrieve relevant chunks for a question.
+    question = "what is this document about ?"
+    relevant_chunks = retrieve_chunks(question, collections, top_k=3)
+
+    for number, chunk in enumerate(relevant_chunks, start=1):
+        print(f"\nMatch {number}:\n{chunk}")
+
+    # step 6 : generate answer from an llm
+    answer = generate_answer(question, relevant_chunks)
+    print("\nAnswer:")
+    print(answer)
+
+
+""""
+pages = [
+    "This is page one.",
+    "This is page two.",
+    "This is page three."
+]
+\n means a newline. in every page 
+
+For the model we’re using, the steps are:
+1. Tokenize the text. The tokenizer splits text into tokens, which may be words or parts of words,
+ and maps them to numeric token IDs.
+   "Python is useful" → tokens → token IDs
+
+   Token IDs are integer labels; they aren’t the final embeddings.
+2. Look up an initial embedding for each token. The embedding layer maps each token ID to a learned vector of numbers.
+3. Process those vectors through transformer layers. Each token’s representation incorporates the surrounding text, giving it context.
+4. Combine the token representations into one chunk embedding.
+ This is called pooling. Our model uses mean pooling—roughly, averaging the final token vectors while ignoring padding
+ All those steps happen internally. 
+ The result is one vector per chunk, rather than one vector per token.
+ | Text         | Its embedding |
+
+| `chunks[0]`   | `embeddings[0]` | [-0.03883483  0.09559432 -0.05106082 -0.13974217 -0.05765609 ..] this embedding has 384 numbers 
+| `chunks[1]`   | `embeddings[1]` |
+| `chunks[2]`   | `embeddings[2]` |
+"""
+
+
 
 
 # step one is to load the document
 def load_pdf(file_path) -> str:
-    print("load and clean the PDF → one long string.")
+    print(f"load and clean the PDF → one long string. {file_path}")
     reader = PdfReader(file_path)  # helps me to read the file
 
     pages = []  # list of pages
@@ -151,67 +214,4 @@ def generate_answer(question, chunks):
 
 
 if __name__ == "__main__":
-
     main()
-    # Step 1: Load and clean the PDF.
-    document = load_pdf("ron.pdf")
-
-    # Step 2: Split into small chunks.
-    chunks = split_into_chunks(document, chunk_size=50)
-
-    # step 3: Create embeddings for each chunk.
-    embeddings = create_embeddings(chunks)
-
-    # step 4 : Store the chunks and embeddings .
-    collections = store_chunks(chunks, embeddings)
-
-    print("First chunk:")
-    print(chunks[0])
-
-    print("\nFirst chunk's embedding — first 5 numbers:")
-    print(embeddings[0][:5])
-
-    print("\nEmbedding array shape:")
-    print(embeddings.shape)
-
-    print("\nTotal number of chunks stored in the collection:")
-    print(collections.count())
-
-    # step 5 : Retrieve relevant chunks for a question.
-    question = "What is rohits experience ?"
-    relevant_chunks = retrieve_chunks(question, collections, top_k=3)
-
-    for number, chunk in enumerate(relevant_chunks, start=1):
-        print(f"\nMatch {number}:\n{chunk}")
-
-    # step 6 : generate answer from an llm
-    answer = generate_answer(question,relevant_chunks)
-    print("\nAnswer:")
-    print(answer)
-
-""""
-pages = [
-    "This is page one.",
-    "This is page two.",
-    "This is page three."
-]
-\n means a newline. in every page 
-
-For the model we’re using, the steps are:
-1. Tokenize the text. The tokenizer splits text into tokens, which may be words or parts of words,
- and maps them to numeric token IDs.
-   "Python is useful" → tokens → token IDs
-   
-   Token IDs are integer labels; they aren’t the final embeddings.
-2. Look up an initial embedding for each token. The embedding layer maps each token ID to a learned vector of numbers.
-3. Process those vectors through transformer layers. Each token’s representation incorporates the surrounding text, giving it context.
-4. Combine the token representations into one chunk embedding.
- This is called pooling. Our model uses mean pooling—roughly, averaging the final token vectors while ignoring padding
- All those steps happen internally. 
- The result is one vector per chunk, rather than one vector per token.
- | Text         | Its embedding |
-
-| `chunks[0]`   | `embeddings[0]` | [-0.03883483  0.09559432 -0.05106082 -0.13974217 -0.05765609 ..] this embedding has 384 numbers 
-| `chunks[1]`   | `embeddings[1]` |
-| `chunks[2]`   | `embeddings[2]` |
-"""

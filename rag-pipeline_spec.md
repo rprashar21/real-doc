@@ -1,7 +1,8 @@
 Loading and Cleaning Documents
 
 Getting text out
-Load PDFs, web pages, Word files and other formats with LangChain's document loaders, and recognize scanned pages that need text recognition first.
+Load PDFs, web pages, Word files and other formats with LangChain's document loaders,
+and recognize scanned pages that need text recognition first.
 
 Clean without losing structure
 Remove clutter like repeated headers and footers, but keep headings, lists and tables that give text its meaning.

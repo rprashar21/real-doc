@@ -27,3 +27,7 @@ env/
 data/
 *.log
 
+
+# Local vector store and source documents
+chroma_db/
+*.pdf
