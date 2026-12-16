@@ -1,6 +1,6 @@
 # Plan: restructure the repo
 
-Status: Phases 0 and 1 done on branch `chore/restructure` (3 local commits, not pushed). Q1 decided (park the book app in `legacy/`). Next: Phase 2, waiting for your go-ahead.
+Status: Phases 0 to 2 done on branch `chore/restructure` (5 local commits, not pushed). Next: Phase 3 (graduate the first code), waiting for your go-ahead.
 
 ## What this repo is
 - Goal: production-ready chatbot over your documents, built while you learn Module 4 (`docs/curriculum.md`: 26 units in 4 parts: simple RAG, advanced RAG, evals, security).
@@ -106,12 +106,14 @@ Zero-padded unit numbers so folders sort correctly.
 - Found: `test_resume_words_not_split` already failed before this work. It looks for `documents/ron.pdf` and the file is in `doc-sample/`. Fix in Phase 3.
 - Not checked: `ruff` and `mypy` are not installed in `.venv`, so no lint run.
 
-### Phase 2: park the book app (Q1 decided: park)
-- [ ] Move the Azure code, its endpoints, `ui/app.py` and `how_we_build.md` to `legacy/book-pipeline/`.
-- [ ] Edit `app/api/v1/api.py` to drop the two routers. Add `/health`.
-- [ ] Move Azure settings out of `app/core/config.py`.
-- [ ] Update `.vscode/launch.json`. `ui/` stays empty until the chat UI exists.
-- [ ] Check: `uv run uvicorn app.main:app` starts and `/health` returns 200.
+### Phase 2: park the book app (Q1 decided: park). Done.
+- [x] Move the Azure code, its endpoints, `ui/app.py` and `how_we_build.md` to `legacy/book-pipeline/` (`cd879ef`, 13 renames). Its `README.md` says how it worked, what is broken and how to restore it.
+- [x] Edit `app/api/v1/api.py` to drop the two routers. Add health (`app/api/v1/endpoints/health.py`, served at `/api/v1/health`).
+- [x] Move Azure settings out of `app/core/config.py` (the restore snippet is in the legacy README).
+- [x] Add `extra = "ignore"` to the settings class. Found in the baseline: the app already failed to start, because `.env` holds API keys for other tools and the class rejects keys it does not declare. The Azure keys left in `.env` would have failed the same way.
+- [x] `.vscode/launch.json`: not edited. It is untracked and local. The FastAPI config still works. The Streamlit config points at `ui/app.py`, which is gone until the chat UI exists, and is valid again then.
+- [x] Check: started uvicorn with `python -m uvicorn app.main:app` (not `uv run`, which can sync dependencies). `GET /api/v1/health` returned 200. The parked upload route returns 404. `/docs` returns 200.
+- Not checked: the parked code was not run.
 
 ### Phase 3: graduate the first code
 - [ ] `pdf_extract.py` to `app/ingestion/`. Its 5 checks to `tests/ingestion/test_pdf_extract.py` (pytest).

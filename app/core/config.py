@@ -14,14 +14,11 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     PROJECT_NAME: str = "RAG Doc"
     
-    # Azure Storage Configuration
-    AZURE_STORAGE_CONNECTION_STRING: str = ""  # Optional for testing
-    AZURE_STORAGE_CONTAINER_NAME: str = "raw-books"  # by default value is this
-    AZURE_PROCESSED_BOOK_CONTAINER: str = "processed_books"
 
     class Config:
         env_file = str(ENV_FILE)  # Use absolute path to .env
         env_file_encoding = "utf-8"
+        extra = "ignore"  # .env also holds keys for other tools (API keys). Skip any key this class does not declare.
 
 # 	settings is a singleton-style object you can import anywhere:
 settings = Settings() # initilize the class and load the settings
