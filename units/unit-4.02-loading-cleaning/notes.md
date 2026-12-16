@@ -1,6 +1,6 @@
 # Unit 4.2: Loading and cleaning documents
 
-Curriculum: Module 4, Part 1, Days 26-27. Code: `building-rag/chatbot_rag.py`. Plan: `tasks/todo.md`. Next unit: `docs/unit-4.3-parsing-messy-documents.md` (parser comparison, extractor swap).
+Curriculum: Module 4, Part 1, Days 26-27. Code: `building-rag/chatbot_rag.py`. Plan: `tasks/todo.md`. Next unit: `units/unit-4.03-parsing-messy-documents/notes.md` (parser comparison, extractor swap).
 
 Status key used below: **Measured** = we ran it on our files. **General knowledge** = standard practice, not yet tested by us.
 
@@ -166,7 +166,7 @@ From `building-rag/`:
 ../.venv/bin/python chatbot_rag.py
 ```
 
-It loads everything in `documents/`, cleans it, prints characters removed and one before and after sample. To experiment with the pieces on small made-up text, use `rough-work.py`.
+It loads everything in `documents/`, cleans it, prints characters removed and one before and after sample. To experiment with the pieces on small made-up text, use `units/unit-4.02-loading-cleaning/scratch/rough_work.py`.
 
 ## 9. Interview questions and answers
 

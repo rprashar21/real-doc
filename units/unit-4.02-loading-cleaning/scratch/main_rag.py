@@ -49,7 +49,7 @@ def load_pdf(path: str) -> list[dict]:
 
 
 if __name__ == "__main__":
-    # Usage: python3 main_rag.py <file.pdf>
+    # Usage (from the repo root): python3 units/unit-4.02-loading-cleaning/scratch/main_rag.py <file.pdf>
     for page in load_pdf(sys.argv[1]):
         print(f"--- page {page['page']} | {page['title']} | {page['date']}")
         print(page["text"][:300])

@@ -1,6 +1,6 @@
 # Unit 4.3: Parsing messy documents
 
-Curriculum: Module 4, Part 1, Day 28. Code: `building-rag/pdf_extract.py`, `building-rag/loader-compare.py`, `building-rag/test_pdf_extract.py`.
+Curriculum: Module 4, Part 1, Day 28. Code: `building-rag/pdf_extract.py`, `units/unit-4.03-parsing-messy-documents/loader_compare.py`, `building-rag/test_pdf_extract.py`.
 
 Status key used below: **Measured** = we ran it on our files. **General knowledge** = standard industry practice, not yet tested by us.
 
@@ -101,7 +101,7 @@ Always check the result: compare the extracted text against the original on a fe
 
 ## 9. What we measured (our real files)
 
-Measured on the 87-page test PDF and a one-page resume PDF, using `loader-compare.py`.
+Measured on the 87-page test PDF and a one-page resume PDF, using `loader_compare.py`.
 
 | | `pypdf` (the old loader) | `pdftotext` | `pdftotext -layout` |
 |---|---|---|---|
@@ -134,7 +134,7 @@ The curriculum's try-it needs all of these. It is still open.
 |---|---|
 | `pdf_extract.py` | `load_pdf()`: tries `pdftotext`, falls back to `pypdf`. Adds `extractor` to each page's metadata. `PdfLoader` class gives it the same `.load()` shape as LangChain loaders. |
 | `chatbot_rag.py` | `load_documents()` calls `PdfLoader` for PDFs. |
-| `loader-compare.py` | Rough tool: runs one PDF through many loaders and prints counts plus a page sample. Add a loader as one function and one line in `LOADERS`. |
+| `loader_compare.py` | Rough tool: runs one PDF through many loaders and prints counts plus a page sample. Add a loader as one function and one line in `LOADERS`. |
 | `test_pdf_extract.py` | Five checks. Run `../.venv/bin/python test_pdf_extract.py` from `building-rag/`. |
 
 Design choices and their reasons:
@@ -145,11 +145,11 @@ Design choices and their reasons:
 
 ## 12. How to run the experiment yourself
 
-From `building-rag/`:
+From the repo root:
 
 ```
-../.venv/bin/python loader-compare.py documents/your-file.pdf
-../.venv/bin/python loader-compare.py documents/your-file.pdf 11
+.venv/bin/python units/unit-4.03-parsing-messy-documents/loader_compare.py path/to/your-file.pdf
+.venv/bin/python units/unit-4.03-parsing-messy-documents/loader_compare.py path/to/your-file.pdf 11
 ```
 
 What to look at:

@@ -1,8 +1,8 @@
 """Rough tool: run one PDF through several loaders and compare the text.
 
-Usage (from the building-rag folder):
-    ../.venv/bin/python loader-compare.py documents/some-file.pdf
-    ../.venv/bin/python loader-compare.py documents/some-file.pdf 11     # show page 11
+Usage (from the repo root):
+    .venv/bin/python units/unit-4.03-parsing-messy-documents/loader_compare.py path/to/file.pdf
+    .venv/bin/python units/unit-4.03-parsing-messy-documents/loader_compare.py path/to/file.pdf 11     # show page 11
 
 Each loader is a small function that takes a file path and returns a list of
 strings, one string per page. To test a new loader, write one more function
@@ -82,7 +82,7 @@ def measure(pages):
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python loader-compare.py <file.pdf> [page_number]")
+        print("Usage: python loader_compare.py <file.pdf> [page_number]")
         return
 
     path = sys.argv[1]

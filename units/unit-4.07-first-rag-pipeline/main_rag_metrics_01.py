@@ -5,10 +5,17 @@ from pypdf import PdfReader
 from sentence_transformers import SentenceTransformer
 import chromadb
 from dotenv import load_dotenv
+from pathlib import Path
 load_dotenv()
 
 model = ChatAnthropic(model="claude-haiku-5-5") # llm model
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2" # embedding model
+
+# Paths come from this file's location, so the script runs from any folder.
+# __file__ is this script's path. parents[2] goes two folders up: units/<unit>/<file> -> repo root.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_RAW = PROJECT_ROOT / "data" / "raw"  # your documents (gitignored)
+CHROMA_PATH = PROJECT_ROOT / "data" / "vectorstore"  # local Chroma database (gitignored)
 
 ENABLE_METRICS = True  # False turns off the timing, token and cost report
 PRICE_PER_M_INPUT = None  # USD per 1M input tokens, from Anthropic's pricing page
@@ -102,7 +109,7 @@ def create_embeddings(chunks):
 def store_chunks(chunks, embeddings):
     print("Store the chunks and embeddings.")
     # Save the database to disk.
-    client = chromadb.PersistentClient(path="./chroma_db")
+    client = chromadb.PersistentClient(path=str(CHROMA_PATH))
 
     # Create a collection to store the chunks and embeddings.
     # A collection hoolds the records
@@ -181,7 +188,7 @@ if __name__ == "__main__":
     main()
     # Step 1: Load and clean the PDF.
     timings = {}
-    document = timed(timings, "load", load_pdf, "ron.pdf")
+    document = timed(timings, "load", load_pdf, DATA_RAW / "ron.pdf")
 
     # Step 2: Split into small chunks.
     chunks = timed(timings, "split", split_into_chunks, document, 50)

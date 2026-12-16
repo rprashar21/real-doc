@@ -1,6 +1,6 @@
 # Plan: restructure the repo
 
-Status: DRAFT. Nothing moved yet. Q1 decided (park the book app in `legacy/`). Waiting for your go-ahead on Phase 0 and 1.
+Status: Phases 0 and 1 done on branch `chore/restructure` (3 local commits, not pushed). Q1 decided (park the book app in `legacy/`). Next: Phase 2, waiting for your go-ahead.
 
 ## What this repo is
 - Goal: production-ready chatbot over your documents, built while you learn Module 4 (`docs/curriculum.md`: 26 units in 4 parts: simple RAG, advanced RAG, evals, security).
@@ -94,14 +94,17 @@ Zero-padded unit numbers so folders sort correctly.
 ### Phase 0: before moving anything
 - [x] Q1 (yours): park the Azure book app in `legacy/`, keep it in `app/`, or delete it? Decided: park in `legacy/book-pipeline/`.
 - [ ] Q2 (yours): `ron.pdf` and `doc.pdf` are in git history. See Risks.
-- [ ] Commit pending work on a branch first, so moves show as clean renames. Needs your go-ahead.
+- [x] Commit pending work on branch `chore/restructure` (`4953026`). Not pushed.
 
-### Phase 1: scaffold and move loose files (no app behavior change)
-- [ ] Create the four `units/` folders, each with a `CONTEXT.md`.
-- [ ] `git mv` per the move map. Moves only, in their own commit.
-- [ ] Rename hyphenated scripts to underscores.
-- [ ] Fix imports and path constants in moved scripts. Update old paths in `docs/journal.md` and the unit notes.
-- [ ] Check: `python -m py_compile` on every moved script. Run the loader scripts once (no API key needed).
+### Phase 1: scaffold and move loose files (no app behavior change). Done.
+- [x] Create the four `units/` folders, each with a `CONTEXT.md`.
+- [x] `git mv` per the move map. Moves only, own commit (`9a79815`, 12 renames).
+- [x] Rename hyphenated scripts to underscores.
+- [x] Fix imports and path constants in moved scripts. Update old paths in `docs/journal.md` and the unit notes.
+- [x] Check: all scripts compile. `loader_compare.py` and `main_rag.py` run from the repo root. `test_pdf_extract.py` gives the same result as before the moves (4 pass, 1 fail).
+- Deviation: PDFs stay in `building-rag/` until Phase 3, because `test_pdf_extract.py` and `chatbot_rag.py` read them in place. `data/raw/` does not exist yet, so `main_rag_01.py` and `main_rag_metrics_01.py` still cannot find their PDFs (same as before the move).
+- Found: `test_resume_words_not_split` already failed before this work. It looks for `documents/ron.pdf` and the file is in `doc-sample/`. Fix in Phase 3.
+- Not checked: `ruff` and `mypy` are not installed in `.venv`, so no lint run.
 
 ### Phase 2: park the book app (Q1 decided: park)
 - [ ] Move the Azure code, its endpoints, `ui/app.py` and `how_we_build.md` to `legacy/book-pipeline/`.
