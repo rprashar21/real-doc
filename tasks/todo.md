@@ -115,13 +115,17 @@ Zero-padded unit numbers so folders sort correctly.
 - [x] Check: started uvicorn with `python -m uvicorn app.main:app` (not `uv run`, which can sync dependencies). `GET /api/v1/health` returned 200. The parked upload route returns 404. `/docs` returns 200.
 - Not checked: the parked code was not run.
 
-### Phase 3: graduate the first code
-- [ ] `pdf_extract.py` to `app/ingestion/`. Its 5 checks to `tests/ingestion/test_pdf_extract.py` (pytest).
-- [ ] Split `chatbot_rag.py` into `cleaning.py` and `loaders.py`. No logic changes.
-- [ ] Add a dev group (pytest, ruff, mypy) to `pyproject.toml`.
+### Phase 3: graduate the first code. Mostly done.
+- [x] `pdf_extract.py` to `app/ingestion/`. Its 5 checks to `tests/ingestion/test_pdf_extract.py`. They are plain-assert, not pytest (pytest is not installed). `test_resume_words_not_split` passes now (PDFs moved to `data/raw/`).
+- [x] `chatbot_rag.py` split by step, logic unchanged: `loaders.py` (load, metadata), `cleaning.py`, `change_tracking.py`, `chunking.py`, `embeddings.py`, `pipeline.py` (glue: `ingest_changes`, `chunk_documents`). CLI is `scripts/run_ingestion.py`. Unit demos are `try_chunking.py` and `try_search.py`.
+- [x] Tests: `tests/ingestion/`, one file per module. Run all with `.venv/bin/python -m tests.ingestion` (37 of 37).
+- [x] Same output as before the move: 88 pages, 147,302 characters, 2,362 removed, 283 chunks.
+- [x] PDFs moved to `data/raw/` (gitignored). Duplicates kept in `data/old/` for you to delete. `sample_policy.md` is in `tests/fixtures/`. Vision experiment and `sample.png` are in unit 4.03.
+- [x] Removed `building-rag/`.
+- [ ] Add a dev group (pytest, ruff, mypy) to `pyproject.toml`. Needs an install, so it needs your go-ahead.
 - [ ] Add Chroma path and model names to `app/core/config.py`. Add `.env.example`.
-- [ ] Remove the empty `building-rag/`.
-- [ ] Check: `uv run ruff check .`, `uv run mypy .`, `uv run pytest`. The journal already notes 5 ruff errors to fix.
+- [ ] Check: `ruff check`, `mypy`, `pytest`. The journal already notes 5 ruff errors to fix.
+- Not committed. The changes are on branch `chore/restructure`.
 
 ### Phase 4: docs
 - [ ] Rewrite the README layout section and run commands to match reality.
@@ -160,3 +164,162 @@ Scope: core cleaning + metadata. Change tracking (dupes/updates/deletes) comes l
 - [ ] 7. Content hashing for duplicates/updates/deletes (Unit 4.2 "changes over time").
 - [ ] 8. Optional: ligature + double-space normalization for the pypdf fallback.
 - [x] 5. Try it: run on the 3 messiest docs, note every place tables/headings/layout broke (feeds Unit 4.3 parsing).
+
+---
+
+# DONE: finish Unit 4.2 (changes over time). Built, tested (11 + 6 checks), notes updated
+
+Goal: on every ingest, know for each file whether it is new, unchanged, updated, deleted or a duplicate, so we only re-process what changed. This saves embedding cost and stops stale or doubled answers.
+
+Honest limit: there is no vector database yet (Unit 4.6), so "delete from the index" cannot really happen. We track state in a manifest file and list what must be removed. Unit 4.6 plugs the removal in.
+
+- [x] a. `file_hash(path)`: SHA-256 of the file's bytes, read in blocks so big files do not fill memory.
+- [x] b. Manifest `data/manifest.json` (gitignored): `{source: {hash, size, ingested_at, pages}}`. Load and save helpers.
+- [x] c. `plan_ingest(folder, manifest)`: a pure function returning `new`, `updated` (same path, new hash), `unchanged`, `deleted` (in manifest, gone from disk), `duplicates` (same hash, different path). Pure means easy to test.
+- [x] d. Apply the plan: only `new` and `updated` files go through load and clean. `deleted` and the old version of `updated` go to a `to_remove` list that is printed and saved.
+- [x] e. Old item 8: ligature fix (an explicit map for fi, fl, ff, ffi, ffl, not full Unicode NFKC, which would also rewrite characters like the fraction one-half) and collapse double spaces, with tests.
+- [x] f. `test_change_tracking.py` (plain `assert`): builds temporary folders and checks each of the five states.
+- [x] g. Update the 4.2 notes: a state diagram, business case (do not re-embed unchanged files), interview Q&A. Comments on every function.
+
+Added beyond the plan: a `renamed` state (rename would otherwise cost a re-embed), `load_file` split out of `load_documents`, and `python chatbot_rag.py --changes`.
+
+# THEN: finish Unit 4.3 with a separate failure-lab program. DEFERRED by you ("we will come later")
+
+Instead for now: `units/unit-4.03-parsing-messy-documents/parser-options.md` (before and after samples, when to use each, cost, time, upkeep). Its code is illustrative and not run. Open decisions when we return: install Tesseract, synthetic or real test files, include Docling and a vision call.
+
+Goal: one program, `units/unit-4.03-parsing-messy-documents/loader_lab.py`, that takes any file and shows which loader works, where it fails, which pages need OCR, and what OCR recovers. It builds on `loader_compare.py`.
+
+- [ ] a. Test files: one with a table, one with two columns, one scan (image-only PDF), one broken or encrypted PDF.
+- [ ] b. Per-page failure report: empty text, share of one-word lines, split-word score (many single-letter pieces, like "Spr ing"), ligatures, load errors.
+- [ ] c. OCR path: render a page to an image with `pdftoppm` (already installed), read it with Tesseract (NOT installed yet), compare with the plain text extraction.
+- [ ] d. Optional, only if you approve: Docling as the layout-aware parser (heavy install).
+- [ ] e. Optional, only if you approve: a vision model on one page (needs an API key, costs a little per page).
+- [ ] f. Replace "not tested" in the 4.3 notes with measured results. Tests for the failure detector.
+
+# Unit 4.4: Chunking (Day 29). DONE (code, tests, notes). Decisions made: characters, synthetic sample_policy.md
+
+You will add a Markdown file with real headings for the section-split try-it. Plan below stays as written. Size unit (characters or tokens) not decided yet.
+
+Why chunk: whole documents are too big to search precisely or send to the model. We cut cleaned pages into passages, each carrying its labels.
+
+Tools already installed: `langchain_text_splitters`, `tiktoken`.
+
+- [x] 1. `unit-4.04-chunking/notes.md` skeleton with ELI5 and diagrams (fixed size vs sections, size vs overlap).
+- [x] 2. Fixed-size splitter: `RecursiveCharacterTextSplitter` (tries paragraphs, then lines, then sentences, then words, so ideas stay together). Start: 800 characters, 100 overlap. Each chunk inherits the page metadata and gets `chunk_index`.
+- [x] 3. Section splitter: `MarkdownHeaderTextSplitter` for `.md` (and DOCX headings if we convert). Adds `section` metadata. PDFs from `pdftotext` have no heading markers, so no sections there (known limit, Unit 4.3).
+- [x] 4. Keep the labels: every chunk carries `title`, `section` (if any), `source`, `page`, `chunk_index`. A helper shows them as a one-line label above the text.
+- [x] 5. Try it (curriculum): split the same document both ways, read 5 chunks from each, judge which makes sense alone. Record findings in the notes.
+- [x] 6. Tests (plain `assert`, like `test_pdf_extract.py`): chunk size limit respected, overlap present, metadata kept, section filled for Markdown.
+- [x] 7. Update the unit's `CONTEXT.md`. Comments on every new function.
+
+Where: `app/ingestion/chunking.py` (graduated).
+
+Decisions to confirm: which document for the section split, and characters vs tokens for size.
+
+# Unit 4.5: Embeddings and semantic search (Days 30-31). DONE (code, tests, notes)
+
+- [x] `app/ingestion/embeddings.py`: local `all-MiniLM-L6-v2`, `embed`, `search` (cosine), `keyword_search` baseline.
+- [x] `tests/ingestion/test_embeddings.py`: 5 of 5.
+- [x] `units/unit-4.05-embeddings/notes.md` and `CONTEXT.md`.
+- [x] Second model (`paraphrase-multilingual-MiniLM-L12-v2`), Hindi and Hinglish test, mixing test: `units/unit-4.05-embeddings/try_models.py`. Notes reordered to the curriculum with an Outcome check.
+- [ ] Not done: a hosted model and prices, native-speaker review of the Hindi questions, minimum-score threshold, retest on a real document with hundreds of chunks.
+- [ ] Replace `sample_policy.md` with a real Markdown file when you have one.
+- Next in curriculum: Unit 4.6 (vector database). It also connects `to_remove` from 4.2.
+
+# Unit 4.6: Vector databases (Days 32-33). DONE on Chroma (code, tests, notes)
+
+- [x] `app/ingestion/vector_store.py`: collection with the embedding model recorded and checked, upsert with stable ids, filters (`doc_type`, `date_num`), delete and rename by `doc_key`, `apply_plan`.
+- [x] `ingest_to_database` in `pipeline.py`: own manifest, empty database ignores a stale manifest, delete before add, manifest saved only after the write.
+- [x] `doc_key` added to every loaded Document (relative path, same key as the manifest).
+- [x] `tests/ingestion/test_vector_store.py`: 11 of 11, temporary folders only.
+- [x] Demos: `units/unit-4.06-vector-databases/try_vector_db.py`, `try_scale.py`. Notes and `CONTEXT.md`.
+- [ ] Not done: pgvector (needs Postgres, Docker is installed, ask first), LangChain wrapper (`langchain-chroma` not installed), real embeddings at scale, backups.
+- [ ] Not added: a `--store` flag in `scripts/run_ingestion.py`. The demo script uses the pipeline function.
+- Next in curriculum: Unit 4.7 (first RAG pipeline). `units/unit-4.07-first-rag-pipeline/main_rag_01.py` has its own Chroma code and should switch to `vector_store.py`.
+
+
+# Notes format: guided tutorials (sample on 4.6, awaiting your review)
+
+- [x] Weaknesses of current notes identified, template proposed in `docs/notes-template.md`.
+- [x] Unit 4.6 rewritten as the sample (`notes.md`, new `try_tiny.py`).
+- [ ] You review the format. Then apply to 4.1 to 4.5 (one unit at a time, each with a small runnable script). Not started.
+
+# Unit 4.7: first RAG pipeline + Streamlit test UI (PLAN, awaiting your OK)
+
+Use case 1: company policy Q&A. UI: Streamlit. LLM: OpenAI (key present in `.env`, not printed). Logs: on screen and in `data/logs/*.jsonl`.
+
+## Design
+- Upload files in the UI, saved to a **session folder** `data/uploads/<session>/` (gitignored). Own collection and manifest per session, so tests never touch `data/vectorstore` or your real manifest.
+- One pipeline function per step, each returns its result **and** a log record (step name, inputs, counts, seconds, sample output):
+  1. scan (4.2 plan: new/updated/unchanged/...), 2. load, 3. clean (chars removed), 4. chunk (count, min/avg/max, table chunks), 5. embed (model, dims, seconds), 6. store (stored, total), 7. retrieve (question, filter, top-k hits with scores), 8. prompt (exact text sent), 9. answer (model, tokens in/out, seconds).
+- Score floor: if best score is below a setting, answer "not found" **without calling the LLM** (tests the 4.8 idea early; threshold untuned, shown in sidebar).
+- Prompt: "answer only from the passages, cite [file, section], say you do not know otherwise".
+
+## Files (new)
+- `app/logging_utils.py`: `StepLog` helper, writes JSON lines, returns records for the UI.
+- `app/rag/pipeline.py`: `ingest_session(...)` and `answer_question(...)` reusing `app/ingestion/*` unchanged (`ingest_to_database`, `search`, `chunk_documents`).
+- `app/rag/generation.py`: OpenAI call. Model name from `.env` (`OPENAI_MODEL`), no default guessed silently: I will check current model names in OpenAI docs first.
+- `ui/streamlit_app.py`: sidebar (upload, model, top_k, score floor, doc_type filter, reset), chat area, one expander per step with the log.
+- `tests/rag/test_pipeline.py`: fake LLM, temp folders: floor skips LLM, prompt contains only retrieved text, logs have every step.
+- `tests/fixtures/` policy files reused. Notes: `units/unit-4.07-first-rag-pipeline/notes.md` in the new tutorial format, plus CONTEXT.md.
+- Run: `.venv/bin/streamlit run ui/streamlit_app.py`.
+
+## Checks
+- Existing 56 tests still pass. New tests pass.
+- I run the pipeline headless against the policy fixtures with a **real** OpenAI call (a few cents at most) and paste the real log. I will not run the browser UI myself unless you ask; you run it and tell me what you see.
+
+## Not covered (said up front)
+- No answer-quality eval set yet (4.9). Judging answers is by eye.
+- PDF tables stay flattened. Hosted prices unchecked, so the UI shows tokens, not dollars.
+- Streamlit reruns the script on every click, so heavy objects (models, collection) need caching. Handled with `st.cache_resource`.
+
+# Unit 4.7 build: DONE except your browser test
+- [x] `app/logging_utils.py`, `app/rag/pipeline.py`, `app/rag/generation.py`, `ui/streamlit_app.py`, config fields, `apply_plan(vectors=)`.
+- [x] `tests/rag/` 8 of 8, `tests.ingestion` 56 of 56. Real headless run with `gpt-5.4-mini` (3 questions, 2 LLM calls).
+- [ ] You: run the UI, upload files, try the experiments in `notes.md` section 5.
+- [ ] Next: more use cases (financial tables, multilingual, PDF), eval set (4.9), citation check, tune floor.
+- [ ] DEFERRED (you chose flow and code first): design note `docs/design-shared-knowledge-base.md`. Sessions to real users: shared company KB (one collection, access metadata filter on every search) vs per-user workspace (namespace per user from login). Also: chat history in a DB, cleanup of orphan `data/ui_sessions/` folders, session id surviving a refresh.
+
+# Unit 4.7: learning copy `test-steps-unit-4.07/` (built)
+- [x] Flat, standalone copy: 9 step files, `pipeline.py`, `steplog.py`, `run_cli.py`, `ui.py`, `test_steps.py` (4 of 4), README with flow, debug guide, sessions, dropped features.
+- [x] Old `step-guide.md` folded into the README and removed. `scripts/debug_ingest.py` replaced by `run_cli.py` and removed.
+- [ ] Risk: the learning copy and `app/` can drift. The copy is not covered by `tests/ingestion`. 20 vs 19 chunks on the two fixtures, cause not investigated.
+- [ ] Not tested: DOCX (fixture is empty), browser upload, IntelliJ debug setup.
+
+## Learning copy: apply the "simple Python" rules (approved, done)
+Folder: units/unit-4.07-first-rag-pipeline/test-steps-unit-4.07/. Behaviour must not change; test_steps.py stays green.
+
+Audit found (dense constructs the rules ask to avoid):
+- [x] step1_scan.py: dict/list comprehensions in scan() and make_plan() -> plain for-loops
+- [x] step4_chunk.py: nested loop with inline `for ... if ... else` and a chained heading expression -> split into small named steps
+- [x] step8_prompt.py: nested conditional in `place`/`label` -> if/else lines
+- [x] pipeline.py: list comprehensions, `{**plan, ...}`, `new_manifest.update({...})`, inline `... if sizes else []` -> loops and named variables
+- [x] steplog.py, step2_load.py, run_cli.py, ui.py: remaining comprehensions, `**`, lambda, inline ternaries -> loops/named variables
+- [x] Keep (library or needed): `**details` kwargs in record(), RecursiveCharacterTextSplitter. Explain each in a one-line Java comparison.
+
+Inspectability (new):
+- [x] run_cli.py `--show`: print in full, per stage: cleaned text of each file, every chunk (index, section, length, text), retrieved hits with scores, the exact model input (instructions + user text)
+- [x] ui.py already has a chunk viewer; add "Model input" and "Retrieved" full text in the Ask tab if missing
+
+Verify with expected results:
+- [x] README: "Verify each step" table, small example (tests/fixtures/sample_policy.md) with expected counts/values (only numbers I have run)
+- [x] test_steps.py: add per-step asserts (scan plan, clean, chunk sizes <= 800, prompt contains passage numbers)
+- [x] Run: test_steps.py, -m tests.ingestion (56), -m tests.rag (10), em dash scan
+
+## Pipeline bottleneck analysis + YouTube script (done: reason-only, 30 min, developers new to RAG)
+Goal: find where the pipeline is slow, costly or gives bad answers (measured, not guessed), then write a spoken script for the user's channel: RAG key points, code walkthrough, business scenarios, how to zoom in on each.
+
+Part A: bottleneck analysis (measure first)
+- [x] Time every step from the log records: small file (sample_policy.md), a large real PDF fixture (not ron.pdf), and the ask path with real OpenAI calls (a few cents)
+- [x] Separate cold start (embedding model load) from warm run; chunks per second for embed; Chroma upsert and query time; OpenAI latency and tokens per call
+- [x] Quality bottlenecks already seen: clean step flattens code indentation; fixed-size chunking vs code and tables; lone-heading chunks; English-first embeddings (Sunday/Hindi miss, rank 10 of 12); score floor 0.30 untuned; top_k noise; no eval set, no reranker
+- [x] Operational: per-tab Streamlit session, no concurrency test, manifest vs database consistency, whole-file re-ingest on any edit, LLM token cost
+- [x] Report: table of measured numbers, ranked bottlenecks, "not measured" list. Extrapolations marked as estimates
+
+Part B: script
+- [x] File: units/unit-4.07-first-rag-pipeline/youtube-script.md (spoken lines, [ON SCREEN] cues, rough timings)
+- [x] Outline: hook; RAG in plain words; the 9-step flow; code walkthrough with rag-sample-main.py; measured bottlenecks; business scenarios (policy Q&A, code docs, maths/physics books, financial tables, multilingual, long PDFs, FAQ/support) each as symptom -> step -> fix -> how to measure; eval and monitoring; recap and call to action
+- [x] Only numbers from our runs. No client names, no ron.pdf content. Human review before publishing
+- [x] Run ai-tells pass on the finished script
+
+Deviations: user chose reason-only, so no new timings were taken. Files: units/unit-4.07-first-rag-pipeline/bottleneck-analysis.md and youtube-script.md. Script needs human review and number re-check before publishing.

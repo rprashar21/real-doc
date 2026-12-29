@@ -13,7 +13,11 @@ class Settings(BaseSettings):
     # API Configuration
     API_V1_STR: str = "/api/v1"
     PROJECT_NAME: str = "RAG Doc"
-    
+
+    # Used by the RAG test UI (Unit 4.7). Both are read from .env; the key is never printed.
+    OPENAI_API_KEY: str = ""
+    OPENAI_MODEL: str = ""  # no default on purpose: pick a model that exists on your account
+
 
     class Config:
         env_file = str(ENV_FILE)  # Use absolute path to .env

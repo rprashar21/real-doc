@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ask-with-proof",
+      "runtimeExecutable": ".venv/bin/streamlit",
+      "runtimeArgs": ["run", "units/unit-4.07-first-rag-pipeline/test-steps-unit-4.07/app.py", "--server.port", "8611", "--server.headless", "true"],
+      "port": 8611
+    }
+  ]
+}

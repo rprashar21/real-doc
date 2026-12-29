@@ -1,6 +1,6 @@
-"""Checks for pdf_extract.py. Run from the building-rag folder:
+"""Checks for app/ingestion/pdf_extract.py. Run from the repo root:
 
-    ../.venv/bin/python test_pdf_extract.py
+    .venv/bin/python -m tests.ingestion.test_pdf_extract
 
 Each test is a function. `assert` stops with an error if the condition is False.
 If nothing is printed except "ok" lines, everything passed.
@@ -10,11 +10,12 @@ import re
 import sys
 from pathlib import Path
 
-import pdf_extract
+from app.ingestion import pdf_extract
 
-HERE = Path(__file__).parent
-LONG_PDF = HERE / "documents" / "SOLVED-Commitment-Guide.pdf"
-RESUME_PDF = HERE / "documents" / "ron.pdf"
+# The PDFs are gitignored (they may be private), so they live in data/raw/.
+RAW = Path(__file__).resolve().parents[2] / "data" / "raw"
+LONG_PDF = RAW / "SOLVED-Commitment-Guide.pdf"
+RESUME_PDF = RAW / "ron.pdf"
 
 
 def one_word_percent(text):
